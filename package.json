@@ -1,0 +1,22 @@
+{
+  "name": "f1-cfd",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs --v4",
+    "preview": "node tools/render.mjs --v4 --preview",
+    "render": "node tools/render.mjs --v4",
+    "site": "python3 site/build.py"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0",
+    "esbuild": "0.25.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CIntellifusion/F1-CFD.git"
+  }
+}

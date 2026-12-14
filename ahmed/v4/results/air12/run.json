@@ -1,0 +1,3 @@
+{
+ "cut_faces":10137,"subsamples":8,"wall_law":"Werner-Wengle","h":0.012,"nx":360,"ny":120,"nz_half":80,"nu":1.5e-05,"U":40,"angle":25,"Aref":0.112,"dt":9.00000013644e-05,"C":0.3,"steps":3480,"updates":3540,"discard_steps":1160,"samples":1160,"t_star":12,"body_area_projected":0.11232,"nose_rays":384,"pressure_identity_error":-4.85177905048e-17,"wall_seconds":269.082917834
+}

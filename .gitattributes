@@ -1,0 +1,8 @@
+# Preserve archived bytes, including mixed CSV line endings used for SHA-256.
+* text=auto eol=lf
+*.csv -text
+*.gz binary
+*.png binary
+*.webp binary
+*.jpg binary
+*.mp4 binary

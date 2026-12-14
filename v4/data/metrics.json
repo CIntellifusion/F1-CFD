@@ -1,0 +1,39 @@
+{
+  "fluid_cells": 15097566,
+  "solid_cells": 108834,
+  "peak_speed_m_s": 87.9852294921875,
+  "peak_speed_xyz_m": [
+    -2.0933333670999996,
+    0.4399999791,
+    -0.17333328709999973
+  ],
+  "inlet_cell_flux_m3_s": 1023.9999023999069,
+  "outlet_cell_flux_m3_s": 1023.9998814363672,
+  "inlet_outlet_relative_error": 2.0472208658903852e-08,
+  "wake_window_m": {
+    "y": [
+      0,
+      1
+    ],
+    "z": [
+      -1,
+      1
+    ]
+  },
+  "wake": [
+    {
+      "distance_from_rear_m": 1.0,
+      "x_m": 3.8,
+      "mean_u_m_s": 28.777368751440523,
+      "deficit_percent": 42.445262497118954
+    },
+    {
+      "distance_from_rear_m": 3.0,
+      "x_m": 5.8,
+      "mean_u_m_s": 38.65103579292859,
+      "deficit_percent": 22.697928414142822
+    }
+  ],
+  "max_unweighted_cell_plane_difference": 0.0026838741284390226,
+  "max_face_plane_relative_error": 2.82102e-08
+}

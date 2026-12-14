@@ -1,0 +1,4 @@
+{
+  "nx":528,"ny":120,"nz":240,"h":0.0266666654,"origin":[-5.11999989,0,-3.19999981],
+  "Uin":50,"rho":1.22500002,"nuEff":1.49999996e-05,"dt":0.000160000011,"steps":2700,"time":0.432000041,"updates":2760,"vCycles":2857,"jumpCoeff":0.08,"cyclesPerStep":1,"localDegree":6,"beta":0.159999996,"pressureTime":0.431865633,"empty":false
+}

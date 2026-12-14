@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070d15">
+<title>F1 Wind Tunnel — 交互式赛车风洞与 Ahmed Body 基准测试</title>
+<meta name="description" content="F1 CFD · Explore a 3D race car flow field, compare three solver versions with Ahmed Body measurements and reproduce the results in C++17.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="results.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="i-open" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v12h5"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+ <symbol id="i-full" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+ <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+ <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.3 8.3 0 1 1 1 7"/></symbol>
+ <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9Z"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M9 9 6 6l3-3M6 6h6c5 0 10 2 10 5s-5 5-10 5S2 14 2 11c0-.8.3-1.5 1.1-2.2M9 19l3-3-3-3"/></symbol>
+ <symbol id="i-wind" viewBox="0 0 24 24"><path d="M2 8h9a3 3 0 1 0-3-3M1 12h18a3 3 0 1 0-3-3M4 16h10a3 3 0 1 1-3 3"/></symbol>
+ <symbol id="i-split" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+ <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+ <symbol id="i-menu" viewBox="0 0 24 24"><path d="M2 7h20M2 16h20"/></symbol>
+</svg>
+<header id="mast"><div class="wrap bar">
+ <a class="wordmark" href="#tunnel"><img src="mark.svg" alt="" width="42" height="28">F1 CFD</a>
+ <nav id="nav" aria-label="Sections">
+  <a href="#tunnel" data-en="Wind tunnel" aria-current="location">交互风洞</a>
+  <a href="#benchmark" data-en="Benchmark">基准测试</a>
+  <a href="#comparison" data-en="Flow comparison">流场对比</a>
+  <a href="#method" data-en="Method">数值方法</a>
+  <a href="#code" data-en="Reproduce">复现指南</a>
+ </nav>
+ <div class="actions">
+   <button id="lang" aria-label="English"><svg><use href="#i-globe"/></svg><span>EN</span></button>
+   <a class="repository" href="https://github.com/CIntellifusion/F1-CFD" target="_blank" rel="noopener noreferrer"><svg><use href="#i-code"/></svg><span>GitHub</span></a>
+   <button id="menu" aria-controls="nav" aria-label="Menu" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+ </div>
+</div></header>
+<main>
+<section id="tunnel" aria-labelledby="title">
+ <div id="dock">
+  <div id="stage">
+   <canvas id="screen" tabindex="0" aria-label="3D · F1 CFD"></canvas>
+   <output id="probe" hidden></output>
+   <div id="scene-controls">
+    <button id="pause" aria-label="暂停"><svg><use href="#i-pause"/></svg></button>
+    <button id="reset" aria-label="复位"><svg><use href="#i-reset"/></svg></button>
+    <button id="expand" aria-label="展开风洞"><svg><use href="#i-full"/></svg></button>
+   </div>
+  </div>
+ </div>
+ <div class="wrap hero">
+  <div class="intro">
+   <div class="kicker">INTERACTIVE CFD <span>/</span> V4</div>
+   <h1 id="title">F1 WIND<br>TUNNEL</h1>
+   <p data-en="Trace the airflow from the front wing and wheels into the wake of a single-seater.">观察气流如何绕过前翼和车轮，沿车身两侧汇入赛车后方的低速尾流。</p>
+   <div class="launch">
+    <button id="explore" class="button"><span data-en="Explore in 3D">进入交互风洞</span><svg><use href="#i-open"/></svg></button>
+    <button id="watch"><i><svg><use href="#i-play"/></svg></i><span data-en="Watch demo">演示视频</span><small>00:30</small></button>
+   </div>
+  </div>
+  <div class="speed"><div><svg><use href="#i-wind"/></svg><b>180</b> km/h</div><small>50 m/s &nbsp; / &nbsp; 0° YAW</small></div>
+  <div class="hint"><svg><use href="#i-rotate"/></svg><span data-en="Drag to rotate">拖动旋转视角</span></div>
+  <div class="scale hero-scale"><div><span data-en="Flow speed">流速</span> <small>m/s</small></div><i></i><div class="ticks">0<span>20</span><span>40</span><span>60</span>80+</div></div>
+  <p id="status" role="status"></p>
+ </div>
+</section>
+<section class="section wrap" id="benchmark">
+ <div class="kicker">01 &nbsp; / &nbsp; BENCHMARK</div>
+ <div class="section-head">
+  <h2 data-en="Ahmed Body benchmark">Ahmed Body 基准测试</h2>
+  <div id="cases" class="switch" role="group" aria-label="Angle / mesh">
+   <button data-case="0" aria-pressed="true">25° <span>10 mm</span></button>
+   <button data-case="1" aria-pressed="false">25° <span>12 mm</span></button>
+   <button data-case="2" aria-pressed="false">25° <span>15 mm</span></button>
+   <button data-case="3" aria-pressed="false">35° <span>15 mm</span></button>
+  </div>
+ </div>
+ <p class="lead" data-en="Compare three solvers with 40 m/s wind-tunnel measurements. Errors apply only to the Ahmed Body.">在 40 m/s 来流下，用标准车体的风洞实测值检验三版求解器。这里的误差只适用于 Ahmed 车体。</p>
+ <div class="charts" id="charts" aria-live="polite"><!--INITIAL--></div>
+ <div class="station-head"><h3 data-en="Where does the error change?">哪一段尾流的误差变了？</h3>
+  <a href="benchmark.csv" class="text-link" download="benchmark.csv"><svg><use href="#i-down"/></svg><span data-en="All 12 runs · CSV">全部 12 组数据 · CSV</span></a></div>
+ <div class="stations">
+  <div>
+   <table><caption data-en="Streamwise velocity RMSE (m/s) · lower is better">轴向速度 RMSE（m/s）· 越低越好</caption>
+    <thead><tr><th data-en="Distance">距车尾</th><th>V2</th><th>V3</th><th>V4</th><th data-en="V4 − V3">V4 − V3</th></tr></thead>
+    <tbody id="station-data"></tbody></table>
+  </div>
+  <aside><p id="insight"></p><p data-en="At 35° the 80 mm and 200 mm planes get worse, even as the error across all points falls. Grid independence has not been established.">35° 时，80 mm 和 200 mm 两个截面的误差反而上升。当前结果尚未证明网格独立性。</p><p id="timing"></p></aside>
+ </div>
+ <details class="notes"><summary data-en="Measurements, definitions and runtime">实验来源、计算口径与耗时</summary>
+  <div>
+   <p data-en="Velocity comes from ERCOFTAC 082. RMSE weights 2,520 points equally over three planes. Signed, time-averaged streamwise U is compared over 4 &lt; tU∞/L ≤ 12.">速度来自 ERCOFTAC 082。计算在 4 &lt; tU∞/L ≤ 12 内取时均轴向速度 U，保留回流负号。三个截面共 2,520 点，逐点等权计算均方根误差。</p>
+   <p data-en="Pressure drag plus wall shear excludes direct support loads. The area is 0.112 m². The drag and velocity references come from separate tunnels. Reductions use V3 RMSE or absolute drag error as the denominator.">表面阻力系数由压差和壁面切应力积分得到，参考面积 0.112 m²，不含支柱直接载荷。阻力和速度来自不同风洞。降幅分别以 V3 的阻力绝对误差和速度 RMSE 为分母。</p>
+   <p id="runtime"></p>
+   <p class="refs"><a href="https://doi.org/10.4271/2003-01-0656">Lienhart &amp; Becker (2003) ↗</a><a href="https://www.akademiabaru.com/submit/index.php/cfdl/article/download/3333/2364/15357#page=5">Meile et al. (2011) · Fig. 4 ↗</a><a href="timing.json" download="timing.json">timing.json ↓</a></p>
+  </div>
+ </details>
+</section>
+<div class="paper"><section class="section wrap" id="comparison">
+ <div class="kicker">02 &nbsp; / &nbsp; FLOW COMPARISON</div>
+ <div class="section-head">
+  <h2 data-en="Inside the F1 wake">F1 尾流对比</h2>
+  <div class="switch" id="compare-switch" role="group" aria-label="V3 / V4">
+   <button data-view="100" aria-pressed="false">V3</button>
+   <button data-view="50" aria-pressed="true" data-en="Split">滑动对比</button>
+   <button data-view="0" aria-pressed="false">V4</button>
+  </div>
+ </div>
+ <p class="lead" data-en="Drag the divider to inspect both solutions on the same horizontal plane. The freestream, grid, time and color scale are identical.">拖动分界线，在同一水平剖面切换两版计算结果。两图的来流、网格、时刻与色标一致。</p>
+ <figure>
+  <div id="split" style="--pos:50%">
+   <img src="v4.png" loading="lazy" width="1656" height="642" alt="V4">
+   <img src="v3.png" loading="lazy" width="1656" height="642" alt="V3">
+   <b id="v3-tag">V3</b><b id="v4-tag">V4</b>
+   <i><svg><use href="#i-split"/></svg></i>
+   <input id="divider" aria-label="V3 / V4" type="range" value="50" min="0" max="100">
+  </div>
+  <figcaption><span data-en="U∞ = 50 m/s  ·  Height 0.36 m  ·  t = 0.432 s">来流 50 m/s　·　离地 0.36 m　·　t = 0.432 s</span>
+   <div class="scale"><div><span data-en="Flow speed">流速</span> <small>m/s</small></div><i></i><div class="ticks">0<span>20</span><span>40</span><span>60</span>80+</div></div>
+  </figcaption>
+ </figure>
+ <div class="wake-stats">
+  <div><h3 data-en="Mean streamwise velocity">取样区平均轴向速度</h3><p data-en="The 2 m × 1 m windows sample the final field. No full-scale F1 measurements are available to establish accuracy, drag or downforce changes.">取样窗宽 2 m、高 1 m。这里比较的是末帧流场，缺少实车测量，无法据此判断赛车阻力或下压力是否改善。</p></div>
+  <div id="wake-numbers"></div>
+ </div>
+ <a href="sections.png" class="text-link" target="_blank" rel="noopener"><span data-en="Full-resolution V4 sections">查看 V4 全分辨率水平与纵向剖面</span><svg><use href="#i-open"/></svg></a>
+</section></div>
+<section class="section wrap" id="method">
+ <div class="kicker">03 &nbsp; / &nbsp; NUMERICAL METHOD</div>
+ <h2 data-en="How the boundary changed">从体素边界到部分开口面</h2>
+ <p class="lead" data-en="An independent C++17 finite-volume solver on a staggered grid. Its pressure–velocity coupling draws on OpenFOAM. Select a version to inspect the wall treatment.">独立的 C++17 交错网格有限体积求解器，压力与速度耦合参考 OpenFOAM。选择版本，查看车体边界的处理方式。</p>
+ <div class="method-inner">
+  <div id="versions">
+   <button data-method="0" aria-pressed="false"><em>V2</em><span><strong data-en="Voxel walls">体素边界</strong><span data-en="Each face is either open or closed. A curved surface becomes a sequence of steps.">网格面只有通、断两种状态，曲面变成阶梯。</span></span></button>
+   <button data-method="1" aria-pressed="false"><em>V3</em><span><strong data-en="Wall stress">壁面应力</strong><span data-en="Integrate the Werner–Wengle law to model tangential stress at the wall.">通过积分 Werner–Wengle 壁面律估算切向应力，几何仍为阶梯状。</span></span></button>
+   <button data-method="2" aria-pressed="true"><em>V4</em><span><strong data-en="Open face fractions">按开口面积计算通量</strong><span data-en="Sample each near-wall face on an 8 × 8 grid. Its open fraction A sets flux F = Au. Fractions below 1/8 are closed.">在车体附近对每个面作 8 × 8 采样，按开口率 A 计算通量 F = Au。小于 1/8 的开口封闭。</span></span></button>
+  </div>
+  <figure id="diagram"><svg viewBox="0 0 540 282" aria-hidden="true"></svg><figcaption></figcaption></figure>
+ </div>
+ <p class="refs"><a href="https://doc.cfd.direct/openfoam/user-guide-v13/fvschemes">OpenFOAM · fvSchemes ↗</a><a href="https://arxiv.org/abs/2211.10698">Quirós Rodríguez et al. ↗</a><a href="https://orca.cardiff.ac.uk/id/eprint/151788/1/1-s2.0-S0045782522004881-main.pdf#page=6">Xie (2022) ↗</a></p>
+</section>
+<div class="dark"><section class="section wrap" id="code">
+ <div class="kicker">04 &nbsp; / &nbsp; CODEBASE</div>
+ <div class="code-grid">
+ <div><h2 data-en="Reproduce the results">复现实验</h2>
+ <p data-en="Clone the GitHub repository to get the solver, compressed V4 field, benchmarks and website. Run the commands with Node 22, Python 3.9+ and Make.">从 GitHub 克隆仓库，即可获取求解器、V4 压缩流场、基准记录和项目页。构建需要 Node 22、Python 3.9 及以上版本和 Make。</p>
+ <a class="button repository-link" href="https://github.com/CIntellifusion/F1-CFD" target="_blank" rel="noopener noreferrer"><span data-en="View on GitHub">在 GitHub 查看源码</span><svg><use href="#i-open"/></svg></a>
+ </div>
+ <div id="commands">
+  <div class="command-head">
+   <button data-command="0" aria-pressed="true" data-en="Project page">项目页</button>
+   <button data-command="1" aria-pressed="false" data-en="Verify">验证</button>
+   <button data-command="2" aria-pressed="false" data-en="Solve">重算</button>
+   <button id="copy" aria-label="Copy"><svg><use href="#i-copy"/></svg><span data-en="Copy">复制</span></button>
+  </div>
+  <pre><code id="command">git clone https://github.com/CIntellifusion/F1-CFD.git
+cd F1-CFD
+npm ci
+make site
+python3 site/serve.py</code></pre>
+  <p id="cmd-note" role="status"></p>
+ </div></div>
+ <footer><a href="#tunnel" class="wordmark"><img src="mark.svg" alt="" width="36" height="24">F1 CFD</a>
+  <a href="credits.txt" data-en="Sources &amp; licenses">来源与第三方许可</a>
+  <a href="#tunnel"><span data-en="Back to top">回到顶部</span> ↑</a>
+ </footer>
+</section></div>
+</main>
+<dialog id="studio" aria-label="F1 Wind Tunnel">
+ <div class="overlay-head"><strong>F1 WIND TUNNEL</strong><span>V4 &nbsp; / &nbsp; 180 km/h</span><button class="exit" aria-label="Close (Esc)"><svg><use href="#i-close"/></svg></button></div>
+ <div id="mount"></div>
+ <div id="settings">
+  <div id="fields"><button data-field="0" aria-pressed="true" data-en="Speed">流速</button><button data-field="1" aria-pressed="false" data-en="Pressure">静压</button></div>
+  <label for="slice"><span id="slice-name"></span><output id="slice-value"></output></label><input id="slice" type="range">
+ </div>
+ <div class="scale" id="field-scale"><div id="field-label"></div><i></i><div class="ticks"></div></div>
+ <div id="reading"><strong id="mode-title"></strong><p id="mode-note"></p></div>
+ <div id="modes">
+  <button data-mode="0" aria-pressed="true" data-en="Streamlines">三维流线</button>
+  <button data-mode="1" aria-pressed="false" data-en="Plan">水平剖面</button>
+  <button data-mode="2" aria-pressed="false" data-en="Side">纵向剖面</button>
+  <button data-mode="3" aria-pressed="false" data-en="Wake">尾流截面</button>
+  <button id="rate" aria-label="Tracer speed">0.05×</button>
+  <button id="about" aria-label="Info">ⓘ</button>
+ </div>
+</dialog>
+<dialog id="info" aria-label="CFD">
+ <button class="exit" aria-label="Close (Esc)"><svg><use href="#i-close"/></svg></button>
+ <h3 data-en="About the simulation">试验设置</h3>
+ <p>528 × 120 × 240　·　26.67 mm　·　50 m/s</p>
+ <p data-en="The simplified model uses fixed wheels, a moving ground and a symmetry plane. Tracers follow the final velocity field at 0.432 s. The display is not a recording of transient turbulence.">简化车体，固定车轮，移动地面，对称半域。示踪粒子沿 0.432 s 的末帧速度场运动，无法展示涡随时间的演变。</p>
+ <p data-en="Drag to orbit, scroll to zoom, R to reset, Space to pause. Point at a slice for speed and pressure relative to the outlet. Coordinates are in metres.">拖动旋转，滚轮缩放，R 复位，空格暂停。指向截面可读取流速、相对出口静压和坐标（m）。</p>
+</dialog>
+<dialog id="movie" aria-label="F1 CFD · 00:30">
+ <button class="exit" aria-label="Close (Esc)"><svg><use href="#i-close"/></svg></button>
+ <video preload="none" controls playsinline src="tour.mp4"></video>
+</dialog>
+</body></html>

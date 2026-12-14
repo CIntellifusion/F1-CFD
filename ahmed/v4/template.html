@@ -1,0 +1,157 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahmed 车体风洞验证 · V3 与 V4</title>
+<style>
+/*CSS*/
+.stat div{font-size:clamp(24px,2.7vw,36px)}
+.stat div.aux,.aux{color:var(--aux)}
+.stat small{display:block}
+.note{display:flex;flex-wrap:wrap;gap:18px;margin-top:13px}
+.legend button{font-size:14px}
+#charts svg{touch-action:pan-x pinch-zoom;cursor:crosshair}
+#scores tr{cursor:pointer}
+#scores tr:hover{background:#243950}
+#chips{font-size:13px;color:var(--sub)}
+.panel{border:1px solid #1a2b40}
+.stat{min-width:0}
+@media(max-width:800px){.head span{font-size:11px}.labels{font-size:13px}.stat{padding-bottom:12px}.legend{gap:10px}.rail{gap:8px}.stat div{font-size:25px}#chips{font-size:12px}#charts svg{touch-action:pan-y pinch-zoom}}
+[hidden]{display:none!important}.keys{margin:14px 0 18px}.fp{color:#ff806d}.fn{color:#b5adff}
+#dots circle{cursor:crosshair}#dots circle:hover{stroke:#fff;stroke-width:2}
+#dots .panel{padding:11px 12px}#dots small{font-size:13px}
+button[aria-pressed=true]{color:var(--sim);border-color:var(--sim);background:#142933}
+#note,#wake{max-width:none}
+</style></head>
+<body><main>
+<div class="head"><span>ERCOFTAC 082</span><span>40 m/s　 ·　 0° YAW</span></div>
+<div class="rail"><h1>Ahmed 车体风洞验证</h1><label>尾斜角与网格　<select id="case" aria-label="尾斜角与网格">
+<option value="air10">25° · 10 mm</option><option value="air12">25° · 12 mm</option>
+<option value="air15">25° · 15 mm</option><option value="check35">35° · 15 mm</option></select></label></div>
+<p class="sub">两版使用相同的车体尺寸、来流和壁面律。V4 按每个网格面开放的比例计算通量，保留圆角和斜背的细节。</p>
+<div class="stats">
+<div class="stat"><small>实测阻力系数 Cᴅ</small><div class="real" id="exp"></div><small id="source"></small></div>
+<div class="stat"><small>V4 表面阻力系数</small><div id="drag"></div><small id="dragdiff"></small></div>
+<div class="stat"><small>V4 尾流速度 RMSE</small><div id="rms"></div><small id="rmsdiff"></small></div>
+<div class="stat"><small>V4 速度相对 L² 误差</small><div id="rel"></div><small id="relold"></small></div>
+</div>
+<section>
+<div class="rail"><h2>01　尾流速度剖面</h2><div class="legend"><b class="real">● 实测</b><b class="aux">┄ V3 阶梯边界</b><b class="sim">━ V4 部分开口面</b><button id="reset">回到中线</button></div></div>
+<p class="sub">拖动滑杆或在图上选高度。横轴为时均轴向速度 U（m/s），负值表示回流。各截面误差按 840 个测点计算。</p>
+<div class="sliders"><label>横向 y<input id="y" type="range" min="0" max="34" value="17"><strong id="yl"></strong></label><label>离地 z<input id="z" type="range" min="0" max="23" value="4"><strong id="zl"></strong></label></div>
+<div id="charts" class="panels"></div><p id="wake" class="hint"></p>
+</section><section>
+<div class="rail"><h2>02　车后哪些位置仍有回流</h2><label>距车尾　<select id="station"><option value="0">80 mm</option><option selected value="1">200 mm</option><option value="2">500 mm</option></select></label></div>
+<p class="sub">每个圆点对应一个实测位置，横轴为车身横向位置，纵轴为离地高度。选点可同步更新上方剖面。</p>
+<div class="legend keys"><b class="real">● 实测回流</b><b class="sim">● 命中</b><b class="fp">● 误报</b><b class="fn">● 漏报</b><b class="sub">● 正向流动一致</b></div>
+<div id="dots" class="panels"></div>
+<p id="note" class="hint"></p>
+</section>
+<section>
+<div class="rail"><h2>03　阻力随时间的变化</h2><div class="legend"><b class="real">┄ 实测均值</b><b class="aux">━ V3</b><b class="sim">━ V4</b></div></div>
+<p class="sub" id="chips"></p>
+<div class="scroll" id="force"></div><p class="sub" id="halves"></p>
+</section>
+<section>
+<h2>04　四组配对结果</h2>
+<p class="sub">点击表格行切换工况。两项降幅均以 V3 的误差为分母。尾流误差按全部 2,520 对实测与模拟速度等权计算。</p>
+<div class="scroll"><table><thead><tr><th>角度 / 网格</th><th>实测 Cᴅ</th><th>V3 → V4 表面 Cᴅ</th><th>阻力绝对误差降幅</th><th>V3 → V4 RMSE (m/s)</th><th>RMSE 降幅</th></tr></thead><tbody id="scores"></tbody></table></div>
+<p class="sub" id="angleNote"></p>
+</section>
+<section>
+<div class="rail"><h2>05　车顶和尾流的局部误差</h2><span class="sub">固定工况　25° · 10 mm</span></div>
+<div class="selectors keys" role="group" aria-label="测点图"><button id="showProfile" aria-pressed="true">纵向 738 点</button><button id="showAudit" aria-pressed="false">尾流 2,520 点</button></div>
+<img id="profile" alt="中线实测和模拟的速度与局部误差" src="data:image/png;base64,PROFILE_PNG">
+<img hidden id="audit" alt="回流点的命中与漏报、核心区与外围误差" src="data:image/png;base64,AUDIT_PNG">
+</section>
+<footer>阻力取车身压差与切向应力之和，参考面积 0.112 m²，排除支柱的直接载荷。尾流比较有符号时均 U。两项参考来自不同风洞。该测试不能给出 F1 实车气动力精度。
+<div class="note"><a href="https://www.akademiabaru.com/submit/index.php/cfdl/article/download/3333/2364/15357#page=5">Meile 等 · 图 4 测力</a><a href="http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case082">ERCOFTAC 082 · 测速</a><a href="https://arxiv.org/pdf/2211.10698#page=15">Quirós Rodríguez 等 · 交错网格</a><a href="https://orca.cardiff.ac.uk/id/eprint/151788/1/1-s2.0-S0045782522004881-main.pdf#page=6">Xie · 切割单元</a></div></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const $=id=>document.getElementById(id), put=(id,v)=>$(id).textContent=v, svg=(w,h,b)=>'<svg viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
+const n=(v,p=2)=>Number(v).toFixed(p).replace('-','−'),sg=(v,p=2)=>(v>0?'+':'')+n(v,p),sim='#72ede0',real='#ffc171',aux='#b1a7ff';
+const line=(x,y,X,Y,cl='guide')=>'<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" class="'+cl+'"/>',label=(x,y,v,a='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+v+'</text>';
+const path=(v,c)=>'<path stroke="'+c+'" d="M'+v.map(p=>p.map(q=>q.toFixed(2)).join(',')).join('L')+'"/>';
+const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+const selected=()=>$('case').value,run=()=>data.runs[selected()],Z=data.heights,Y=data.lateral;
+const xs=[80,200,500],mapX=u=>43+(u+20)*4.35,mapZ=z=>276-z*.45;
+xs.forEach((x,i)=>{
+ let panel=document.createElement('div');panel.className='panel';panel.innerHTML='<div class="labels"><strong>车后 '+x+' mm</strong><small id="s'+i+'"></small></div><div id="fig'+i+'"></div><div id="read'+i+'" class="labels"></div>';
+ $('charts').appendChild(panel);
+ const hover=e=>{let box=$('fig'+i).getBoundingClientRect(),z=(276-(e.clientY-box.top)*368/box.width)/.45;
+ let j=Z.reduce((a,b,k)=>Math.abs(b-z)<Math.abs(Z[a]-z)?k:a,0);
+ if(j!=+$('z').value){$('z').value=j;profiles()}};
+ $('fig'+i).onpointermove=hover;$('fig'+i).onclick=hover;
+});
+function profiles(){
+ const k=+$('y').value,j=+$('z').value,r=run();put('yl',Y[k]+' mm');put('zl',Z[j]+' mm');
+ xs.forEach((x,i)=>{
+  const a=data.obs[r.angle][i][k],b=r.V4.v[i][k],c=r.V3.v[i][k],h=mapZ(Z[j]);let t='';
+  for(let z=0;z<=500;z+=100)t+=line(43,mapZ(z),348,mapZ(z))+label(34,mapZ(z)+4,z,'end');
+  for(let u=-20;u<=50;u+=10)t+=line(mapX(u),27,mapX(u),276,u===0?'highlight':'guide')+label(mapX(u),295,u);
+  t+=label(43,16,'z (mm)','start')+label(349,315,'U (m/s)','end')+line(43,h,348,h,'highlight');
+  t+=path(c.map((u,l)=>[mapX(u),mapZ(Z[l])]),aux).replace('<path ','<path stroke-dasharray="5 5" ')+dot(mapX(c[j]),h,4,aux);
+  t+=path(b.map((u,l)=>[mapX(u),mapZ(Z[l])]),sim);
+  a.forEach((u,l)=>t+=dot(mapX(u),mapZ(Z[l]),l===j?5:3,real));t+=dot(mapX(b[j]),h,5,sim);
+  $('fig'+i).innerHTML=svg(368,320,t);
+  put('s'+i,'RMSE '+n(r.V3.wake[x].rmse_m_s)+' → '+n(r.V4.wake[x].rmse_m_s));
+  $('read'+i).innerHTML='<b class="real">实测 '+n(a[j])+'</b><b class="aux">V3 '+n(c[j])+'</b><b class="sim">V4 '+n(b[j])+'</b>';
+ });
+}
+const pct=v=>n(100*v,1)+'%', bias=v=>sg(100*v,1)+'%';
+function drag(){
+ const r=run(),d=r.V4.drag,x=t=>60+139*(t-4),y=u=>216-(u-.2)*380;
+ let t='';
+ for(let i=2;i<=7;i++)t+=line(60,y(i/10),1172,y(i/10))+label(49,y(i/10)+4,n(i/10,1),'end');
+ for(let a=4;a<=12;a++)t+=line(x(a),26,x(a),216,a===8?'highlight':'guide')+label(x(a),239,a);
+ t+=label(60,16,'Cᴅ','start')+label(1172,259,'t U / L','end');
+ t+='<line x1="60" x2="1172" y1="'+y(r.reference_Cd)+'" y2="'+y(r.reference_Cd)+'" stroke="'+real+'" stroke-width="2" stroke-dasharray="7 5"/>';
+ for(let v of ['V3','V4'])t+=path(r[v].force.map(a=>[x(a[0]),y(a[1])]),v==='V4'?sim:aux);
+ $('force').innerHTML=svg(1210,263,t);
+ put('chips','统计窗为 4 < t U / L ≤ 12，持续 0.2088 s，共 '+r.V4.run.samples+' 次采样。来流 40 m/s，车长 1.044 m，底隙 50 mm。');
+ put('halves','V4 统计窗前、后两半的平均 Cᴅ 分别为 '+d.halves.map(a=>n(a,4)).join(' 和 ')+'。全窗均值由压差项 '+n(d.cd_p,4)+' 和切向应力项 '+n(d.cd_visc_t,4)+' 相加得到。');
+}
+const fp='#ff806d',fn='#b5adff';
+function maps(){
+ const i=+$('station').value,x=xs[i],r=run(),a=data.obs[r.angle][i],b=r.V3.wake[x],c=r.V4.wake[x];
+ const X=y=>38+308*(y+400)/800,Zp=z=>231-.368*z;
+ $('dots').innerHTML=[['风洞实测',a,null],['V3 阶梯边界',r.V3.v[i],b],['V4 部分开口面',r.V4.v[i],c]].map(([title,v,t])=>{
+  let g='';
+  for(let h=100;h<=500;h+=100)g+=line(38,Zp(h),346,Zp(h))+label(30,Zp(h)+4,h,'end');
+  for(let y=-400;y<=400;y+=200)g+=line(X(y),26,X(y),231)+label(X(y),249,y);
+  g+=label(38,16,'z (mm)','start')+label(346,267,'y (mm)','end');
+  v.forEach((r,k)=>r.forEach((u,j)=>{
+    const ref=a[k][j]<0,pred=u<0;
+    const color=!t?(ref?real:'#435771'):(ref?(pred?sim:fn):pred?fp:'#435771');
+    g+='<circle cx="'+X(Y[k])+'" cy="'+Zp(Z[j])+'" r="'+(ref||pred?3:2.1)+'" fill="'+color+'" data-y="'+k+'" data-z="'+j+'"><title>y = '+Y[k]+' mm, z = '+Z[j]+' mm, U = '+n(u)+' m/s</title></circle>';
+  }));
+  return '<div class="panel"><div class="labels"><strong>'+title+'</strong><small>回流 '+(t?t.reverse_cfd:b.reverse_exp)+' / 840</small></div>'+svg(368,275,g)+'<div class="labels">'+(t?'<span class="sim">命中 '+t.TP+'</span><span class="fp">误报 '+t.FP+'</span><span class="fn">漏报 '+t.FN+'</span>':'<small>按时均轴向速度 U &lt; 0 识别回流</small>')+'</div></div>';
+ }).join('');
+ put('note','车后 '+x+' mm　·　车身投影矩形内的速度 RMSE 从 '+n(b.core.rmse_m_s)+' 变为 '+n(c.core.rmse_m_s)+' m/s，外围从 '+n(b.outer.rmse_m_s)+' 变为 '+n(c.outer.rmse_m_s)+' m/s。');
+}
+$('station').onchange=maps;
+$('dots').onclick=e=>{let p=e.target.dataset;if(p.y!==undefined){$('y').value=p.y;$('z').value=p.z;profiles();$('charts').scrollIntoView({block:'center'})}};
+for(let id of ['showProfile','showAudit'])$(id).onclick=()=>{
+ let first=id==='showProfile';$('profile').hidden=!first;$('audit').hidden=first;
+ $('showProfile').setAttribute('aria-pressed',first);$('showAudit').setAttribute('aria-pressed',!first);
+};
+const dr=k=>n(data.runs.check35[k].drag.cd_surface-data.runs.air15[k].drag.cd_surface,5);
+put('angleNote','固定 15 mm 网格，将斜背从 25° 改为 35°，实测阻力系数变化为 −0.020。V3 变化为 '+dr('V3')+'，V4 变化为 '+dr('V4')+'。两版都低估了尾斜角的影响。');
+function update(){
+ const r=run(),d=r.V4.drag,w=r.V4.wake.all,v=r.V3.wake.all,old=r.V3.drag;
+ put('exp',n(r.reference_Cd,3));put('source','Meile 等 · 图 4'+(r.angle===25?'a':'b'));
+ put('drag',n(d.cd_surface,4));put('dragdiff','较实测 '+bias(d.relative_bias)+' · V3 为 '+n(old.cd_surface,4));
+ $('rms').innerHTML=n(w.rmse_m_s)+' <span>m/s</span>';
+ put('rmsdiff','V3 为 '+n(v.rmse_m_s)+' · 降低 '+pct(r.wake_rmse_reduction));
+ put('rel',pct(w.rel_L2));put('relold','V3 为 '+pct(v.rel_L2)+' · 2,520 点');
+ const rev=(a,k='reverse_cfd')=>xs.map(x=>r[a].wake[x][k]).join(' / ');
+ put('wake','车后 80、200、500 mm 处的回流测点数依次为　实测 '+rev('V4','reverse_exp')+'　·　V3 '+rev('V3')+'　·　V4 '+rev('V4')+'。');
+ $('scores').innerHTML=Object.entries(data.runs).map(([k,p])=>{
+  const cells=[p.angle+'° · '+p.mm+' mm',n(p.reference_Cd,3),n(p.V3.drag.cd_surface,4)+' → '+n(p.V4.drag.cd_surface,4),pct(p.drag_error_reduction),n(p.V3.wake.all.rmse_m_s)+' → '+n(p.V4.wake.all.rmse_m_s),pct(p.wake_rmse_reduction)];
+  return '<tr data-id="'+k+'" class="'+(selected()===k?'selected':'')+'"><td>'+cells.join('</td><td>')+'</td></tr>'
+ }).join('');
+ profiles();drag();maps();
+}
+$('scores').onclick=e=>{const target=e.target.closest('tr');if(target){$('case').value=target.dataset.id;update()}};
+$('y').oninput=$('z').oninput=profiles;$('case').onchange=update;
+$('reset').onclick=()=>{$('y').value=17;$('z').value=4;profiles()};update();
+</script></body></html>
