@@ -73,7 +73,6 @@ a {
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
-summary:focus-visible,
 canvas:focus-visible {
   outline: 3px solid #269de9;
   outline-offset: 3px;
@@ -152,7 +151,7 @@ footer,
   font-size: 22px;
   line-height: 1;
   font-weight: 900;
-  font-stretch: 112%;
+  font-stretch: 98%;
   letter-spacing: -1.1px;
   white-space: nowrap;
   gap: 8px;
@@ -301,18 +300,18 @@ h1 {
   font-weight: 900;
   letter-spacing: -0.035em;
   word-spacing: 0.05em;
-  font-size: clamp(44px, 5.1vw, 86px);
+  font-size: clamp(35px, 4.2vw, 72px);
   font-style: italic;
   font-stretch: 91%;
   line-height: 0.95;
-  margin: 0.29em 0 0.36em -0.015em;
+  margin: 0.4em 0 0.5em -0.015em;
   white-space: nowrap;
 }
 h1 span {
-  font-size: 0.657em;
+  font-size: 0.69em;
   font-stretch: 96%;
   display: block;
-  margin-top: 0.13em;
+  margin-top: 0.21em;
 }
 .gain {
   display: flex;
@@ -552,18 +551,6 @@ figcaption {
   font-size: 21px;
   text-align: right;
 }
-details {
-  margin-top: 22px;
-}
-summary {
-  font-weight: 620;
-  color: #18518d;
-  cursor: pointer;
-  width: fit-content;
-}
-details p {
-  font-size: 15px;
-}
 .story .field-note {
   background: #0c192b;
   color: #dde8f4;
@@ -619,19 +606,25 @@ th:first-child,
 td:first-child {
   text-align: left;
 }
-.papers {
-  padding-left: 1.8em;
-  margin: 25px 0 36px;
+#references h2,
+#cite h2 {
+  margin: 0;
 }
-.papers li {
-  margin: 0 0 19px;
+.references {
+  padding-left: 1.8em;
+  margin: 24px 0 0;
+}
+.references li {
   padding-left: 0.55em;
 }
-.papers li::marker {
+.references li + li {
+  margin-top: 17px;
+}
+.references li::marker {
   font: 13px var(--mono);
   color: var(--muted);
 }
-.papers small {
+.references small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
@@ -648,54 +641,33 @@ footer a:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.repos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-  margin-top: 16px;
-}
-.repos div {
-  border-top: 1px solid var(--edge);
-  padding-top: 19px;
-}
-.repos p {
-  font-size: 16px;
-  margin-top: 6px;
-}
-.citation {
-  background: #0c192b;
-  border-radius: 8px;
-  color: #e9f5ff;
-  padding: 0 24px;
-  margin-top: 24px;
-}
-.citation > div {
-  color: #b0c2da;
+.bib-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: 14px var(--mono);
-  border-bottom: 1px solid #ffffff25;
-  padding: 12px 0;
+  margin-bottom: 20px;
 }
 #copy {
-  font-family: Archivo, sans-serif;
+  font-size: 14px;
+  font-weight: 550;
   gap: 8px;
-  color: white;
-  padding: 8px 10px;
-  border: 1px solid #ffffff44;
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
   border-radius: 5px;
 }
 #copy:hover {
-  background: #ffffff24;
+  background: #f3f6fa;
 }
 #copy svg {
   width: 16px;
   height: 16px;
 }
-pre {
+.citation {
+  background: #0c192b;
+  border-radius: 8px;
+  color: #e9f5ff;
   margin: 0;
-  padding: 20px 0 24px;
+  padding: 22px 24px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -1051,8 +1023,8 @@ dialog::backdrop {
   }
 
   h1 {
-    font-size: clamp(40px, 12.7vw, 70px);
-    margin: 0.3em 0 0.38em;
+    font-size: clamp(32px, 10.7vw, 67px);
+    margin: 0.4em 0 0.5em;
   }
   .gain b {
     font-size: clamp(34px, 9.4vw, 45px);
@@ -1062,7 +1034,8 @@ dialog::backdrop {
     gap: 22px;
   }
   .speed {
-    top: 69px;
+    top: auto;
+    bottom: calc(var(--scene) + 86px);
   }
   .speed b {
     font-size: 29px;
@@ -1174,7 +1147,7 @@ dialog::backdrop {
     gap: 11px;
   }
   .wordmark {
-    font-size: 17px;
+    font-size: clamp(14px, 4.15vw, 17px);
   }
   .wordmark img {
     width: 32px;
@@ -1193,7 +1166,6 @@ dialog::backdrop {
   }
 
   .speed {
-    top: auto;
     bottom: calc(var(--scene) + 42px);
   }
   .speed small {
@@ -1238,18 +1210,14 @@ dialog::backdrop {
     font-size: 11px;
     line-height: 1.4;
   }
-  .repos {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
   .story a {
     font-size: 16px;
   }
-  .papers small {
+  .references small {
     font-size: 13px;
   }
   .citation {
-    padding: 0 14px;
+    padding: 16px 14px;
   }
   code {
     font-size: 12px;
@@ -1273,8 +1241,12 @@ dialog::backdrop {
     padding: 0 5px;
   }
 }
+@media (max-width: 379px) {
+  .repository span {
+    display: none;
+  }
+}
 @media (max-width: 370px) {
-  .repository span,
   .overlay-head span {
     display: none;
   }

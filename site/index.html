@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#070d15">
-<title>Nanolized Efficient CFD for F1 Wind Tunnel.</title>
+<title>Lightweight CFD for an F1 Wind Tunnel.</title>
 <meta name="description" content="Explore a 3D F1 flow field and inspect the matched serial and parallel timings of our C++17 finite-volume solver.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -27,13 +27,13 @@
  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M2 7h20M2 16h20"/></symbol>
 </svg>
 <header id="mast"><div class="wrap bar">
- <a class="wordmark" href="#tunnel"><img src="mark.svg" alt="" width="42" height="28">Nanolized</a>
+ <a class="wordmark" href="#tunnel"><img src="mark.svg" alt="" width="42" height="28">Lightweight CFD</a>
  <nav id="nav" aria-label="Sections">
   <a href="#tunnel" data-en="Wind tunnel" aria-current="location">交互风洞</a>
   <a href="#speed" data-en="Speed">模拟速度</a>
   <a href="#method" data-en="Method">实现方案</a>
-  <a href="#references" data-en="References">参考资料</a>
-  <a href="#cite" data-en="Cite">引用</a>
+  <a href="#references">References</a>
+  <a href="#cite">Bib</a>
  </nav>
  <div class="actions">
    <button id="lang" aria-label="English"><svg><use href="#i-globe"/></svg><span>EN</span></button>
@@ -57,7 +57,7 @@
  <div class="wrap hero">
   <div class="intro">
    <div class="kicker">INTERACTIVE CFD <span>/</span> V3</div>
-   <h1 id="title">Nanolized <br>Efficient CFD <br><span>for F1 Wind Tunnel.</span></h1>
+   <h1 id="title">Lightweight CFD <span>for an F1 Wind Tunnel.</span></h1>
    <div class="gain">
     <b>{{speedup}}×</b>
     <div><strong data-en="Parallel speedup on M1 Pro">M1 Pro 并行加速比</strong>
@@ -85,11 +85,6 @@
    <figcaption data-en="V3 · 264 × 60 × 120 · 240 steps · 50 m/s · median wall time">V3　·　264 × 60 × 120　·　240 步　·　50 m/s　·　实际耗时中位数</figcaption>
   </figure>
   <p data-en="This short run covers 0.0768 s of flow. All six runs produced identical field files. We timed startup, the solve and file output, excluding compilation and compression. A separate 2,700-step run on the larger grid shown above took about {{fullTime}} s in parallel, including compression.">短算例模拟了 0.0768 秒的气流，六次计算输出的流场文件逐字节相同。计时包括初始化、求解和写盘，不含编译与压缩。上方交互风洞使用更大的网格。单独运行一次 2,700 步的并行计算，连同流场压缩共用时约 {{fullTime}} 秒。</p>
-  <details>
-   <summary data-en="Timing samples and reproduction">六次计时与复现方式</summary>
-   <p data-en="Serial · {{seq}} s. Parallel · {{par}} s. We alternated the order in each pair and divided the two medians.">串行耗时为 {{seq}} 秒，并行耗时为 {{par}} 秒。每组交换先后顺序，用串行中位数除以并行中位数得到加速比。</p>
-   <p data-en="Run make benchmark from the repository root with a C++17 compiler. Both binaries use the same grid, wall law and time step.">安装 C++17 编译器后，在仓库根目录运行 make benchmark。两个可执行文件使用相同的网格、壁面模型和时间步长。</p>
-  </details>
  </section>
  <section id="method">
   <div class="kicker">02 &nbsp; / &nbsp; METHOD</div>
@@ -114,31 +109,23 @@
   </table>
  </section>
  <section id="references">
-  <div class="kicker">03 &nbsp; / &nbsp; REFERENCES</div>
-  <h2 data-en="Papers and code">参考文献与代码仓库</h2>
-  <p data-en="The first three papers informed the solver. The last two provide measurements for the Ahmed Body check.">前三篇论文分别介绍了时间推进、多重网格平滑和壁面处理方法。后两篇提供 Ahmed 车体的速度和阻力参照。</p>
-  <ol class="papers">
+  <h2>References</h2>
+  <ol class="references">
    <li><a href="https://doi.org/10.1016/S0021-9991(03)00126-8">Symmetry-preserving discretization of turbulent flow</a><small>Verstappen &amp; Veldman · Journal of Computational Physics, 2003 · Eq. 43</small></li>
    <li><a href="https://doi.org/10.1002/nla.2518">Optimal polynomial smoothers for multigrid V-cycles</a><small>James Lottes · Numerical Linear Algebra with Applications, 2023</small></li>
    <li><a href="https://doi.org/10.1007/978-3-642-77674-8_12">Large-Eddy Simulation of Turbulent Flow Over and Around a Cube in a Plate Channel</a><small>Werner &amp; Wengle · Turbulent Shear Flows 8, 1993</small></li>
    <li><a href="https://doi.org/10.4271/2003-01-0656">Flow and Turbulence Structure in the Wake of a Simplified Car Model</a><small>Lienhart &amp; Becker · SAE Technical Paper 2003-01-0656, 2003</small></li>
    <li><a href="https://www.akademiabaru.com/submit/index.php/cfdl/article/download/3333/2364/15357#page=5">Experiments and numerical simulations on the aerodynamics of the Ahmed body</a><small>Meile et al. · CFD Letters, 2011 · Fig. 4</small></li>
+   <li><a href="https://github.com/OpenFOAM/OpenFOAM-13">OpenFOAM-13</a><small>OpenFOAM · GitHub</small></li>
+   <li><a href="https://github.com/mrdoob/three.js">three.js</a><small>mrdoob · GitHub</small></li>
   </ol>
-  <h3 data-en="Reference repositories">主要参考仓库</h3>
-  <div class="repos">
-   <div><a href="https://github.com/OpenFOAM/OpenFOAM-13">OpenFOAM / OpenFOAM-13</a>
-    <p data-en="Reference for face fluxes and pressure correction. The solver runs independently of OpenFOAM.">面通量与压力校正的设计参考。求解器独立运行，无需安装 OpenFOAM。</p></div>
-   <div><a href="https://github.com/mrdoob/three.js">mrdoob / three.js</a>
-    <p data-en="WebGL rendering, camera controls and the 3D scene. The solver supplies the velocity and pressure fields.">用于 WebGL 渲染、相机控制和三维场景。速度和压力由求解器提供。</p></div>
-  </div>
  </section>
  <section id="cite">
-  <div class="kicker">04 &nbsp; / &nbsp; CITE</div>
-  <h2 data-en="Cite this project">引用本项目</h2>
-  <div class="citation">
-    <div><span>BibTeX</span><button id="copy"><svg><use href="#i-copy"/></svg><span data-en="Copy citation">复制引用</span></button></div>
-    <pre><code id="bib">{{bib}}</code></pre>
+  <div class="bib-heading">
+   <h2>Bib</h2>
+   <button id="copy"><svg><use href="#i-copy"/></svg><span data-en="Copy">复制</span></button>
   </div>
+  <pre class="citation"><code id="bib">{{bib}}</code></pre>
   <p role="status" id="copy-result"></p>
  </section>
 </article>
@@ -149,7 +136,7 @@
  <a href="#tunnel" data-en="Back to top ↑">回到顶部 ↑</a>
 </footer>
 <dialog id="studio" aria-label="F1 Wind Tunnel">
- <div class="overlay-head"><strong>NANOLIZED</strong><span>V3 &nbsp; / &nbsp; 180 km/h</span><button class="exit" aria-label="Close (Esc)"><svg><use href="#i-close"/></svg></button></div>
+ <div class="overlay-head"><strong>Lightweight CFD</strong><span>V3 &nbsp; / &nbsp; 180 km/h</span><button class="exit" aria-label="Close (Esc)"><svg><use href="#i-close"/></svg></button></div>
  <div id="mount"></div>
  <div id="settings">
   <div id="fields"><button data-field="0" aria-pressed="true" data-en="Speed">流速</button><button data-field="1" aria-pressed="false" data-en="Pressure">静压</button></div>

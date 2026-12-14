@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Cite this project with the repository URL and version."
 type: software
-title: "Nanolized Efficient CFD for F1 Wind Tunnel."
+title: "Lightweight CFD for an F1 Wind Tunnel."
 authors:
   - name: "CIntellifusion"
 version: "v3"

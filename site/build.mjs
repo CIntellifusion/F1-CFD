@@ -15,7 +15,6 @@ assert.deepEqual([meta.nx, meta.ny, meta.nz, meta.steps, meta.Uin], [528, 120, 2
 assert.equal(gunzipSync(field).length, 8 * meta.nx * meta.viewNY * meta.viewNZ);
 
 const timing = read('data/timing.json');
-const times = (arr) => arr.map((t) => t.toFixed(3)).join(' / ');
 function median(arr) {
   assert.equal(arr.length, 3);
   return [...arr].sort((a, b) => a - b)[1];
@@ -43,8 +42,6 @@ const vars = {
   width: ((100 * parallel) / serial).toFixed(3),
   serial: serial.toFixed(2),
   parallel: parallel.toFixed(2),
-  seq: times(timing.serial_s),
-  par: times(timing.parallel_s),
   rows: cells.join('\n'),
   bib: text('site/cite.bib').trim(),
   wake1: meta.metrics.wake[0].mean_u_m_s.toFixed(2),

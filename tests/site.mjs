@@ -10,7 +10,7 @@ const timing = read('timing');
 const wake = read('view').metrics.wake;
 const cases = read('ahmed');
 const bib = readFileSync('site/cite.bib', 'utf8').trim();
-const project = 'Nanolized Efficient CFD for F1 Wind Tunnel.';
+const project = 'Lightweight CFD for an F1 Wind Tunnel.';
 const repository = 'https://github.com/CIntellifusion/F1-CFD';
 const median = (xs) => [...xs].sort((a, b) => a - b)[1];
 const serial = median(timing.serial_s);
@@ -61,6 +61,14 @@ const overflow = async (p) =>
   );
 const check = async (p, selector, text) =>
   assert((await p.locator(selector).innerText()).includes(text), selector + ' expected ' + text);
+async function checkEndSections(p) {
+  assert.equal(await p.locator('#speed details, #speed summary').count(), 0);
+  assert.equal(await p.locator('#references .kicker, #references p, #cite .kicker').count(), 0);
+  assert.deepEqual(await p.locator('#references h2, #references h3, #cite h2, #cite h3').allInnerTexts(), [
+    'References',
+    'Bib',
+  ]);
+}
 const jump = async (p, id) => {
   await p.locator('#nav a[href="#' + id + '"]').click();
   await p.waitForFunction(
@@ -73,6 +81,7 @@ const jump = async (p, id) => {
 try {
   const p = await pageFor(1440, 940, false);
   await overflow(p);
+  assert.equal(await p.title(), project);
   assert.equal((await p.locator('#title').textContent()).trim().replace(/\s+/g, ' '), project);
   await check(p, '#tunnel .kicker', 'V3');
   await check(p, '.gain b', (serial / parallel).toFixed(2) + '×');
@@ -150,11 +159,7 @@ try {
   ]);
   await p.waitForSelector('#nav [aria-current][href="#speed"]');
   await snap(p, 'speed');
-  await p.locator('#speed summary').click();
-  await check(p, '#speed details[open]', 'make benchmark');
-  for (const t of [...timing.serial_s, ...timing.parallel_s]) {
-    await check(p, '#speed details', t.toFixed(3));
-  }
+  await checkEndSections(p);
   await jump(p, 'method');
   await check(p, '#method', 'Werner–Wengle');
   for (const sample of wake) await check(p, '.field-note', sample.mean_u_m_s.toFixed(2));
@@ -170,11 +175,15 @@ try {
   }
   await snap(p, 'method');
   await jump(p, 'references');
-  const papers = await links('#references .papers li a');
-  assert.equal(papers.length, 5);
-  assert.equal(new Set(papers).size, 5);
-  assert(papers.every((href) => href.startsWith('https://')));
-  assert.deepEqual(await links('#references .repos a'), [
+  assert.equal(await p.locator('#references ol').count(), 1);
+  const counts = await p.locator('#references ol > li').evaluateAll((items) =>
+    items.map((li) => li.querySelectorAll('a[href]').length),
+  );
+  assert.deepEqual(counts, Array(7).fill(1));
+  const references = await links('#references ol > li a');
+  assert.equal(new Set(references).size, 7);
+  assert(references.every((href) => href.startsWith('https://')));
+  assert.deepEqual(references.slice(5), [
     'https://github.com/OpenFOAM/OpenFOAM-13',
     'https://github.com/mrdoob/three.js',
   ]);
@@ -190,7 +199,7 @@ try {
   assert.equal(await p.evaluate(() => window.copiedCitation), bib);
   await p.locator('#lang').click();
   assert.equal(await p.locator('html').getAttribute('lang'), 'en');
-  await check(p, '#cite h2', 'Cite this project');
+  await checkEndSections(p);
   await p.evaluate(() => {
     window.denyCopy = true;
   });
@@ -215,6 +224,16 @@ try {
   await jump(phone, 'speed');
   assert.equal(await phone.locator('#menu').getAttribute('aria-expanded'), 'false');
   await snap(phone, 'phone-speed');
+  await checkEndSections(phone);
+  for (const id of ['references', 'cite']) {
+    await phone.locator('#menu').tap();
+    await jump(phone, id);
+    await overflow(phone);
+    await snap(phone, 'phone-' + id);
+  }
+  assert.equal(await phone.locator('#bib').textContent(), bib);
+  await phone.locator('#copy').tap();
+  assert.equal(await phone.evaluate(() => window.copiedCitation), bib);
   await phone.locator('.wordmark').first().tap();
   await phone.locator('#expand').tap();
   await phone.locator('[data-mode="1"]').tap();
@@ -223,12 +242,18 @@ try {
   await overflow(phone);
   await snap(phone, 'phone-studio');
   await phone.locator('#studio .exit').tap();
-  for (const width of [320, 360, 430, 768, 800, 1024, 1280, 1920]) {
+  for (const width of [320, 360, 390, 430, 545, 700, 768, 800, 981, 1024, 1280, 1920]) {
     await phone.setViewportSize({ width, height: 844 });
     for (const language of ['en', 'zh-CN']) {
       await phone.locator('#lang').tap();
       assert.equal(await phone.locator('html').getAttribute('lang'), language);
       await overflow(phone);
+      const title = await phone.locator('#title').boundingBox();
+      const wind = await phone.locator('.speed').boundingBox();
+      assert(
+        title.x + title.width <= wind.x || title.y + title.height <= wind.y || wind.y + wind.height <= title.y,
+        'Wind speed overlaps the title at ' + width,
+      );
     }
   }
   await phone.close();
@@ -250,7 +275,7 @@ try {
   console.log(
     'PASS',
     new URL(url).protocol,
-    'V3 wind tunnel, speed, method, papers, citation, bilingual layouts, fallback',
+    'V3 wind tunnel, speed, method, references, citation, bilingual layouts, fallback',
   );
 } finally {
   await browser.close();
