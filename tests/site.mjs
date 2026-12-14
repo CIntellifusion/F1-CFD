@@ -1,11 +1,20 @@
-// Run after make site. Pass a root URL for HTTP / video seeking checks.
+// Run after make site. Pass a root URL for HTTP instead of file://.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const url = process.argv[2] || pathToFileURL(resolve('docs/index.html')).href;
-const http = url.startsWith('http');
+const read = (name) => JSON.parse(readFileSync('data/' + name + '.json', 'utf8'));
+const timing = read('timing');
+const wake = read('view').metrics.wake;
+const cases = read('ahmed');
+const bib = readFileSync('site/cite.bib', 'utf8').trim();
+const project = 'Nanolized Efficient CFD for F1 Wind Tunnel.';
+const repository = 'https://github.com/CIntellifusion/F1-CFD';
+const median = (xs) => [...xs].sort((a, b) => a - b)[1];
+const serial = median(timing.serial_s);
+const parallel = median(timing.parallel_s);
 const chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const executablePath = process.env.CHROME_PATH || (existsSync(chrome) ? chrome : undefined);
 const browser = await chromium.launch({
@@ -28,8 +37,20 @@ async function pageFor(width, height, reduce = true, touch = false) {
   p.on('response', (r) => {
     if (r.status() >= 400) errors.push([r.url(), r.status()]);
   });
+  // Keep the OS clipboard untouched and exercise the permission-denied path too.
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(value) {
+          if (window.denyCopy) throw new Error('Clipboard blocked');
+          window.copiedCitation = value;
+        },
+      },
+    });
+  });
   await p.goto(url);
   await p.waitForSelector('body.ready', { timeout: 20000 });
+  await p.evaluate(() => document.fonts.ready);
   return p;
 }
 const snap = async (p, name) => p.screenshot({ path: output + '/' + name + '.jpg', quality: 92 });
@@ -52,22 +73,44 @@ const jump = async (p, id) => {
 try {
   const p = await pageFor(1440, 940, false);
   await overflow(p);
+  assert.equal((await p.locator('#title').textContent()).trim().replace(/\s+/g, ' '), project);
+  await check(p, '#tunnel .kicker', 'V3');
+  await check(p, '.gain b', (serial / parallel).toFixed(2) + '×');
+  await check(p, '.gain small', serial.toFixed(2) + ' s → ' + parallel.toFixed(2) + ' s');
+  assert.equal(await p.locator('a[href="' + repository + '"]').count(), 2);
+  assert.equal(await p.locator('a[download]').count(), 0);
+  const links = (q) => p.locator(q).evaluateAll((nodes) => nodes.map((a) => a.href));
+  for (const href of await links('a[href]')) {
+    assert.doesNotMatch(new URL(href).pathname, /\.(csv|json|bin|gz|zip|npz)$/i);
+  }
   await snap(p, 'overview');
   assert.equal(await p.locator('#pause').getAttribute('aria-label'), '暂停示踪');
   await p.locator('#pause').click();
   await p.emulateMedia({ reducedMotion: 'reduce' });
   const canvas = p.locator('#screen');
   const before = await canvas.screenshot();
-  await p.mouse.move(980, 390);
+  const { x, y, width, height } = await canvas.boundingBox();
+  const start = [x + width * 0.7, y + height * 0.5];
+  await p.mouse.move(...start);
   await p.mouse.down();
-  await p.mouse.move(1060, 430, { steps: 6 });
+  await p.mouse.move(start[0] + 80, start[1] + 40, { steps: 6 });
   await p.mouse.up();
   assert(!before.equals(await canvas.screenshot()), 'Orbit did not rotate');
   await p.locator('#reset').click();
   await p.locator('#explore').click();
   await p.waitForSelector('#studio[open]');
+  await check(p, '#slice-value', '76%');
+  await p.keyboard.press('Space');
+  assert.equal(await p.locator('#pause').getAttribute('aria-label'), '暂停示踪');
+  await p.keyboard.press('Space');
+  await p.locator('#slice').fill('50');
+  await check(p, '#slice-value', '50%');
   for (const mode of [1, 2, 3]) {
     await p.locator('[data-mode="' + mode + '"]').click();
+    assert.equal(
+      await p.locator('[data-mode][aria-pressed="true"]').getAttribute('data-mode'),
+      String(mode),
+    );
     await p.locator('[data-field="1"]').click();
     await check(p, '#field-label', 'Pa');
     await p.locator('[data-field="0"]').click();
@@ -77,12 +120,19 @@ try {
       await p.waitForSelector('#probe:not([hidden])', { timeout: 3000 });
       await check(p, '#probe', 'Pa');
     }
+    if (mode < 3) {
+      await p.locator('#slice').fill('0.25');
+      await check(p, '#slice-value', '0.25 m');
+    }
   }
-  await check(p, '#mode-note', '28.78');
-  await p.locator('#slice').fill('3');
-  await check(p, '#mode-note', '38.65');
+  for (const sample of wake) {
+    await p.locator('#slice').fill(String(sample.distance_from_rear_m));
+    await check(p, '#mode-note', sample.mean_u_m_s.toFixed(2) + ' m/s');
+    await check(p, '#mode-note', sample.deficit_percent.toFixed(1) + '%');
+  }
   await snap(p, 'wake');
   await p.locator('#about').click();
+  await p.waitForSelector('#info[open]');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#info', { state: 'hidden' });
   await p.locator('#rate').click();
@@ -90,90 +140,98 @@ try {
   await p.keyboard.press('Escape');
   await p.waitForSelector('#dock #stage');
   assert.equal(await p.evaluate(() => document.activeElement.id), 'explore');
-  await p.locator('#watch').click();
-  await p.waitForFunction(() => document.querySelector('video').currentTime > 0.1);
-  await p.locator('video').evaluate((v) => {
-    v.currentTime = 19;
-  });
-  await p.waitForFunction(() => {
-    const v = document.querySelector('video');
-    return !v.seeking && v.currentTime >= 19 && v.videoWidth === 1280;
-  });
-  await p.keyboard.press('Escape');
-  await p.waitForFunction(() => document.querySelector('video').paused);
-  await jump(p, 'benchmark');
-  await snap(p, 'benchmark');
-  for (const [i, cd] of ['0.30792', '0.34232', '0.32062', '0.31789'].entries()) {
-    await p.locator('[data-case="' + i + '"]').click();
-    await check(p, '#charts', cd);
+  await jump(p, 'speed');
+  await check(p, '#speed', (100 * (1 - parallel / serial)).toFixed(1) + '%');
+  await check(p, '#speed', String(timing.time_s));
+  await check(p, '#speed figcaption', timing.grid.join(' × '));
+  assert.deepEqual(await p.locator('.timing .run b').allTextContents(), [
+    serial.toFixed(2) + ' s',
+    parallel.toFixed(2) + ' s',
+  ]);
+  await p.waitForSelector('#nav [aria-current][href="#speed"]');
+  await snap(p, 'speed');
+  await p.locator('#speed summary').click();
+  await check(p, '#speed details[open]', 'make benchmark');
+  for (const t of [...timing.serial_s, ...timing.parallel_s]) {
+    await check(p, '#speed details', t.toFixed(3));
   }
-  assert.equal(await p.locator('td.worse').count(), 2);
-  await p.locator('summary').click();
-  await check(p, '#runtime', '36.1%');
-  await jump(p, 'comparison');
-  await p
-    .locator('#split img')
-    .last()
-    .evaluate((n) => n.decode());
-  await snap(p, 'comparison');
-  await p.locator('[data-view="100"]').click();
-  assert(await p.locator('#v4-tag').isHidden());
-  await p.locator('#divider').fill('24');
-  await p.keyboard.press('ArrowRight');
-  assert.equal(await p.locator('#divider').inputValue(), '25');
   await jump(p, 'method');
-  for (const i of [0, 1, 2]) await p.locator('[data-method="' + i + '"]').click();
-  await jump(p, 'code');
-  for (const [i, s] of ['make site', 'make check-v4', 'make f1-v4'].entries()) {
-    await p.locator('[data-command="' + i + '"]').click();
-    await check(p, '#command', s);
+  await check(p, '#method', 'Werner–Wengle');
+  for (const sample of wake) await check(p, '.field-note', sample.mean_u_m_s.toFixed(2));
+  const rows = p.locator('#method tbody tr');
+  assert.equal(await rows.count(), 4);
+  for (const [i, row] of cases.entries()) {
+    assert.deepEqual(await rows.nth(i).locator('td').allTextContents(), [
+      row.angle_deg + '° / ' + row.h_mm + ' mm',
+      row.Cd_exp.toFixed(3),
+      row.Cd_surface.toFixed(5),
+      row.U_rmse_m_s.toFixed(2),
+    ]);
   }
+  await snap(p, 'method');
+  await jump(p, 'references');
+  const papers = await links('#references .papers li a');
+  assert.equal(papers.length, 5);
+  assert.equal(new Set(papers).size, 5);
+  assert(papers.every((href) => href.startsWith('https://')));
+  assert.deepEqual(await links('#references .repos a'), [
+    'https://github.com/OpenFOAM/OpenFOAM-13',
+    'https://github.com/mrdoob/three.js',
+  ]);
+  await snap(p, 'references');
+  await jump(p, 'cite');
+  assert.equal(await p.locator('#bib').textContent(), bib);
+  assert(
+    bib.startsWith('@misc{') && bib.includes(repository) && bib.replace(/[{}]/g, '').includes(project),
+  );
+  await snap(p, 'cite');
+  await p.locator('#copy').click();
+  await check(p, '#copy-result', '引用已复制');
+  assert.equal(await p.evaluate(() => window.copiedCitation), bib);
   await p.locator('#lang').click();
-  await check(p, '#charts', 'Measured 0.279');
-  await check(p, '#nav [aria-current]', 'Reproduce');
-  await snap(p, 'code-en');
-  await p.locator('.wordmark').first().click();
+  assert.equal(await p.locator('html').getAttribute('lang'), 'en');
+  await check(p, '#cite h2', 'Cite this project');
+  await p.evaluate(() => {
+    window.denyCopy = true;
+  });
+  await p.locator('#copy').click();
+  await check(p, '#copy-result', 'Citation selected');
+  assert.equal(await p.evaluate(() => getSelection().toString().trim()), bib);
+  await jump(p, 'speed');
+  await check(p, '#speed', timing.steps + ' steps');
+  await snap(p, 'speed-en');
+  await jump(p, 'tunnel');
   assert.equal(await p.locator('#pause').getAttribute('aria-label'), 'Resume tracers');
-  const repository = 'https://github.com/CIntellifusion/F1-CFD';
-  assert.equal(await p.locator('a[href="' + repository + '"]:not([download])').count(), 2);
-  assert.equal(await p.locator('a[href$=".zip"]').count(), 0);
-  await p.locator('[data-command="0"]').click();
-  await check(p, '#command', 'git clone ' + repository + '.git');
-  for (const name of ['benchmark.csv', 'timing.json']) {
-    const download = p.waitForEvent('download', { timeout: 6000 });
-    await p
-      .locator('a[download="' + name + '"]')
-      .first()
-      .click();
-    const file = await download;
-    assert(readFileSync(await file.path()).equals(readFileSync('docs/' + name)));
-  }
+  await check(p, '#explore', 'Explore in 3D');
+  await overflow(p);
+  await snap(p, 'overview-en');
   await p.close();
   const phone = await pageFor(390, 844, true, true);
   await overflow(phone);
   await snap(phone, 'phone');
   assert.equal(await phone.locator('#pause').getAttribute('aria-label'), '继续示踪');
   await phone.locator('#menu').tap();
-  await jump(phone, 'benchmark');
-  await snap(phone, 'phone-benchmark');
+  assert.equal(await phone.locator('#menu').getAttribute('aria-expanded'), 'true');
+  await jump(phone, 'speed');
+  assert.equal(await phone.locator('#menu').getAttribute('aria-expanded'), 'false');
+  await snap(phone, 'phone-speed');
   await phone.locator('.wordmark').first().tap();
   await phone.locator('#expand').tap();
   await phone.locator('[data-mode="1"]').tap();
+  await phone.locator('[data-field="1"]').tap();
+  await check(phone, '#field-label', 'Pa');
+  await overflow(phone);
   await snap(phone, 'phone-studio');
   await phone.locator('#studio .exit').tap();
   for (const width of [320, 360, 430, 768, 800, 1024, 1280, 1920]) {
     await phone.setViewportSize({ width, height: 844 });
-    for (let lang = 0; lang < 2; lang++) {
+    for (const language of ['en', 'zh-CN']) {
       await phone.locator('#lang').tap();
+      assert.equal(await phone.locator('html').getAttribute('lang'), language);
       await overflow(phone);
     }
   }
   await phone.close();
-  if (http) {
-    const r = await fetch(new URL('tour.mp4', url), { headers: { Range: 'bytes=1024-1535' } });
-    assert.equal(r.status, 206);
-    assert.equal((await r.arrayBuffer()).byteLength, 512);
-  }
   const fallback = await browser.newPage();
   await fallback.addInitScript(() => {
     const old = HTMLCanvasElement.prototype.getContext;
@@ -183,15 +241,16 @@ try {
   });
   await fallback.goto(url);
   await fallback.waitForSelector('body.failed');
-  assert(await fallback.locator('#watch').isVisible());
+  await check(fallback, '#status', 'WebGL 2');
   assert(await fallback.locator('#explore').isHidden());
-  await check(fallback, '#charts', '0.30792');
+  await check(fallback, '#speed', serial.toFixed(2) + ' s');
+  await check(fallback, '#bib', repository);
   await fallback.close();
   assert.deepEqual(errors, []);
   console.log(
-    'PASS ' +
-      (http ? 'HTTP + Range' : 'local file') +
-      ', 3D, probes, video, comparisons, bilingual layouts, pause, keyboard, touch, fallback, download bytes',
+    'PASS',
+    new URL(url).protocol,
+    'V3 wind tunnel, speed, method, papers, citation, bilingual layouts, fallback',
   );
 } finally {
   await browser.close();

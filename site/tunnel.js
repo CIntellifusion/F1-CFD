@@ -1,9 +1,9 @@
 // Render the archived velocity field, never a procedural substitute.
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeRibbons, loadField, sample, stops, press, magnitude } from '../web/field.js';
-import { makeSections } from '../web/sections.js';
-import { studio } from '../web/studio.js';
+import { makeRibbons, loadField, sample, stops, press, magnitude } from './scene/field.js';
+import { makeSections } from './scene/sections.js';
+import { studio } from './scene/studio.js';
 
 async function createTunnel() {
   const $ = (id) => document.getElementById(id),
@@ -72,9 +72,7 @@ async function createTunnel() {
       : [
           -34,
           18,
-          narrow
-            ? Math.max(8.3, 10.8 / a)
-            : Math.max(7.32, (stage.clientWidth < 980 ? 16.9 : 16.1) / a),
+          narrow ? Math.max(8.3, 10.8 / a) : Math.max(7.32, (stage.clientWidth < 980 ? 16.9 : 16.1) / a),
           -0.18,
           0.42,
           0,

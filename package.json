@@ -3,10 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "node tools/build.mjs --v4",
-    "preview": "node tools/render.mjs --v4 --preview",
-    "render": "node tools/render.mjs --v4",
-    "site": "python3 site/build.py"
+    "build": "node site/build.mjs",
+    "preview": "python3 -m http.server 8000 --bind 127.0.0.1 --directory docs",
+    "test": "node tests/site.mjs"
   },
   "dependencies": {
     "three": "0.187.0"

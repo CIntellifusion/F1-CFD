@@ -1,19 +1,14 @@
-# 依赖、数据与引用
+# Sources and third-party licenses
 
-## 实验数据
+The C++17 solver is independent. [OpenFOAM-13](https://github.com/OpenFOAM/OpenFOAM-13) informed the design of the face fluxes and pressure correction. The viewer uses Three.js and Archivo. The build uses esbuild and the optional browser checks use Playwright. The numerical postprocessor uses NumPy.
 
-- 车头几何和速度参照来自 [ERCOFTAC Classic Collection 082](http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case082)，由 H. Lienhart、S. Becker、C. Stoots 等测得。请参照原站的使用与引用要求及 [Lienhart 与 Becker 的论文](https://doi.org/10.4271/2003-01-0656)。[25° 下载及坐标约定](ahmed/experiment/README.md) 和 [35° 排列检查](ahmed/v3/holdout/README.md) 说明了来源、镜像与校验。
-- 阻力系数取 [Meile 等，2011，图 4a 和 4b](https://www.akademiabaru.com/submit/index.php/cfdl/article/download/3333/2364/15357#page=5) 的零偏航实验。测力与测速来自不同风洞。
-- 本包保留模拟预测、误差统计和研究图。原始测量表由下载脚本按需获取并通过 SHA-256 校验。重新生成的本地报告和纵向测点明细含实测值，转发前请核对原作者要求。
-- 求解器为独立的 C++17 实现。数值方法参考见[壁面应力](ahmed/v3/README.md)和[部分开口面](ahmed/v4/README.md)。运行时无须 OpenFOAM。
+The Ahmed Body summary uses velocity measurements from [ERCOFTAC Case 082](http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case082), [Lienhart and Becker (2003)](https://doi.org/10.4271/2003-01-0656), and separate drag measurements from [Meile et al. (2011), Fig. 4](https://www.akademiabaru.com/submit/index.php/cfdl/article/download/3333/2364/15357#page=5). This repository includes only aggregate validation results.
 
-## 软件
+## Archivo
 
-使用 [NumPy](https://numpy.org/)、[Pillow](https://python-pillow.org/) 做数值处理和绘图，[esbuild](https://esbuild.github.io/) 打包网页。可选的录屏步骤使用 [Playwright](https://playwright.dev/)、Chromium 和 FFmpeg。这些工具和系统字体需单独安装，遵循各自的许可。
+The Archivo Project Authors. [SIL Open Font License 1.1](site/fonts/OFL.txt).
 
-项目页使用 [Archivo](https://github.com/Omnibus-Type/Archivo) 字体，版权归 The Archivo Project Authors 所有，遵循 [SIL Open Font License 1.1](site/fonts/OFL.txt)。
-
-浏览器风洞内置 [Three.js](https://threejs.org/) 0.187.0。以下版权和许可适用于 Three.js。打包脚本也将对应的许可文本包含在独立风洞 HTML 内。
+## Three.js
 
 ```text
 The MIT License

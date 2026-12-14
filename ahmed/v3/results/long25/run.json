@@ -1,3 +1,0 @@
-{
- "wall_law":"Werner-Wengle","h":0.015,"nx":288,"ny":96,"nz_half":64,"nu":1.5e-05,"U":40,"angle":25,"Aref":0.112,"dt":0.000112499998068,"C":0.3,"steps":4640,"updates":4700,"discard_steps":928,"samples":1856,"t_star":20,"body_area_voxel":0.117,"nose_rays":260,"pressure_identity_error":-3.88471905148e-17,"wall_seconds":84.580485375
-}

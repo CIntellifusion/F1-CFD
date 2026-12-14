@@ -1,5 +1,5 @@
 // Regenerate light-weight fallbacks directly from the project renderer.
-// First run python3 site/build.py --preview, then this script.
+// First run npm run build, then this script.
 import { chromium } from 'playwright';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';

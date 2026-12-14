@@ -1,0 +1,53 @@
+{
+  "cpu": "Apple M1 Pro",
+  "logical_cpus": 8,
+  "backend": "GCD",
+  "grid": [
+    264,
+    60,
+    120
+  ],
+  "steps": 240,
+  "updates": 300,
+  "time_s": 0.0768,
+  "commands": {
+    "serial": "./scratch/serial 12 240 50 scratch/bench car .30",
+    "parallel": "./scratch/solver 12 240 50 scratch/bench car .30"
+  },
+  "scope": "Process wall time including initialization and output, excluding compilation and packing",
+  "order": [
+    "serial",
+    "parallel",
+    "parallel",
+    "serial",
+    "serial",
+    "parallel"
+  ],
+  "serial_s": [
+    8.141385,
+    7.595812,
+    9.082524
+  ],
+  "parallel_s": [
+    4.577991,
+    2.812435,
+    3.607111
+  ],
+  "serial_median_s": 8.141385,
+  "parallel_median_s": 3.607111,
+  "speedup": 2.25704,
+  "reduction_pct": 55.6941,
+  "field_sha256": "fa6abda97d0174abeb63d7fdb41a6017e83d4e6fe7ffd83776b482cbfe0504c2",
+  "full_run": {
+    "command": "make simulate",
+    "scope": "One parallel run including packing, with the solver already compiled",
+    "grid": [
+      528,
+      120,
+      240
+    ],
+    "steps": 2700,
+    "wall_s": 164.91,
+    "field_sha256": "652ccdbca6c19622cc4a827af92720c53de03d2c11ab2e756838d454c6d79aa8"
+  }
+}
