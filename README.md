@@ -1,12 +1,14 @@
 # Lightweight CFD for an F1 Wind Tunnel.
 
+**[打开交互风洞 · Live Demo](https://cintellifusion.github.io/F1-CFD/)**
+
 **V3 · 交互式赛车风洞**　来流 50 m/s，移动地面，固定车轮。可以旋转车身、移动截面，读取局部流速和相对静压。
 
 在 8 核 Apple M1 Pro 上，同一求解器的 240 步短算例从串行 **8.14 s** 降到并行 **3.61 s**，加速比 **2.26×**。两种模式各运行三次，取实际耗时中位数。六次流场输出逐字节相同。
 
-![V3 末帧速度场上的三维流线](site/media/poster.jpg)
+[![V3 末帧速度场上的三维流线](site/media/poster.jpg)](https://cintellifusion.github.io/F1-CFD/)
 
-## 打开项目页
+## 本地运行
 
 使用 Node.js 22 和 npm。仓库已包含交互所需的压缩流场，首次预览无需运行求解器。
 
